@@ -1,10 +1,10 @@
 name: Quarterly refresh
 
-# DFFH publishes quarterly, on no fixed date, so check weekly. The pipeline
-# exits early (successfully) if the latest quarter is already loaded.
+# Manual only (Actions > Quarterly refresh > Run workflow). The weekly schedule was removed:
+# DFFH's site blocks GitHub's servers, so new quarters are loaded on demand, usually by
+# running the pipeline locally with --rental-file. The pipeline exits early (successfully)
+# if the latest quarter is already loaded. Needs the DATABASE_URL secret and an awake database.
 on:
-  schedule:
-    - cron: "0 20 * * 1"   # Mondays 20:00 UTC (Tuesday morning in Melbourne)
   workflow_dispatch:
     inputs:
       force:

@@ -85,19 +85,29 @@ The first run downloads ~450 MB of boundaries and GTFS. Later runs reuse them.
 
 If the DFFH website doesn't respond to scripted requests, download the workbook in a browser and pass it with `--rental-file`.
 
-The DFFH site regularly times out for cloud servers such as GitHub Actions. When that happens, the scheduled run doesn't turn red every week:
+The DFFH site regularly times out for cloud servers such as GitHub Actions. When that happens, the pipeline doesn't fail outright:
 - If the latest loaded quarter is less than 210 days old (`quality.max_data_age_days`), the run passes with a warning.
 - Once the data is older than that, a newer quarter is almost certainly out, so the run fails with instructions. Download the new workbook in a browser and run the pipeline locally with `--rental-file`.
 
+### Updating on demand
+
+Nothing runs on a schedule. The project is refreshed when you choose to, typically once a quarter after DFFH publishes:
+
+1. **Wake the database.** The free Supabase project pauses after about a week without activity. Restore it from the Supabase dashboard; the data is kept.
+2. **Load the new quarter:** `python -m src.pipeline --rental-file "path/to/new workbook.xlsx"`. This also reruns the models and rebuilds the Excel workbook.
+3. **Update the report:** `python -m src.report.build_powerbi`, then open the report and click **Refresh**.
+
+The Power BI report and Excel workbook keep their last loaded data while the database is paused.
+
 ### GitHub Actions
 
-| Workflow | Schedule | What it does |
+| Workflow | Trigger | What it does |
 |---|---|---|
-| `quarterly_refresh.yml` | Weekly (Mon 20:00 UTC) + manual | Tests, then the pipeline; exits early if the quarter is already loaded. Fails if any quality check fails |
-| `maintenance.yml` | Every 3 days / Sundays | Keep-alive query so the free Supabase project doesn't pause; weekly `pg_dump` of `dw` + `analytics` as a 30-day artifact |
 | `tests.yml` | Every push / PR | Unit tests |
+| `quarterly_refresh.yml` | Manual (**Run workflow**) | Tests, then the pipeline; exits early if the quarter is already loaded |
+| `maintenance.yml` | Manual (**Run workflow**) | Connection check and a `pg_dump` of `dw` + `analytics` as a 30-day artifact |
 
-Add one repository secret: **`DATABASE_URL`** (Settings → Secrets and variables → Actions).
+The two manual workflows need a repository secret, **`DATABASE_URL`** (Settings → Secrets and variables → Actions), and an awake database.
 
 ## Repository layout
 

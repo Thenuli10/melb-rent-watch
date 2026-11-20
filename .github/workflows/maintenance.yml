@@ -1,14 +1,13 @@
 name: Database maintenance
 
+# Manual only (Actions > Database maintenance > Run workflow). The schedules were removed:
+# the project is updated on demand, so the free Supabase database is allowed to pause.
+# Restore it in the Supabase dashboard before running this. Needs the DATABASE_URL secret.
 on:
-  schedule:
-    - cron: "0 3 */3 * *"   # every 3 days: keep the Supabase free project from pausing
-    - cron: "0 4 * * 0"     # Sundays: backup
   workflow_dispatch:
 
 jobs:
-  keep-alive:
-    if: github.event.schedule != '0 4 * * 0'
+  check-connection:
     runs-on: ubuntu-latest
     steps:
       - name: Lightweight query
@@ -17,7 +16,6 @@ jobs:
         run: psql "$DATABASE_URL" -tAc "SELECT latest_quarter FROM analytics.v_refresh_info"
 
   backup:
-    if: github.event.schedule == '0 4 * * 0' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       # pg_dump must be at least the server's major version (Supabase runs Postgres 15 or 17)
